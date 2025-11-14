@@ -1,0 +1,76 @@
+version: '3.8'
+
+services:
+  prestashop:
+    image: prestashop/prestashop:8.0-apache
+    container_name: prestashop-dev
+    depends_on:
+      - mysql
+    ports:
+      - "8080:80"
+    environment:
+      DB_SERVER: mysql
+      DB_NAME: prestashop
+      DB_USER: prestashop
+      DB_PASSWD: prestashop123
+      DB_PORT: 3306
+      PS_DOMAIN: prestashop.local
+      PS_FOLDER_ADMIN: admin
+      PS_FOLDER_INSTALL: install
+      ADMIN_MAIL: admin@prestashop.local
+      ADMIN_PASSWD: PrestaShop@123
+      PS_LANGUAGE: en
+      PS_COUNTRY: US
+      PS_DEV_MODE: 1
+    volumes:
+      - ./prestashop-data:/var/www/html
+    networks:
+      - prestashop-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  mysql:
+    image: mysql:8.0
+    container_name: prestashop-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: prestashop
+      MYSQL_USER: prestashop
+      MYSQL_PASSWORD: prestashop123
+    volumes:
+      - ./db-data:/var/lib/mysql
+    networks:
+      - prestashop-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: prestashop-phpmyadmin
+    depends_on:
+      - mysql
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: prestashop
+      PMA_PASSWORD: prestashop123
+      PMA_ROOT_PASSWORD: root123
+      PMA_PORT: 3306
+    ports:
+      - "9080:80"
+    networks:
+      - prestashop-network
+
+networks:
+  prestashop-network:
+    driver: bridge
+
+volumes:
+  db_data:
+  prestashop_data:
